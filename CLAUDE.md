@@ -47,7 +47,8 @@ If a feature does not fit one of the four places and that one move, it belongs i
 
 ## The copy on claude.ai
 
-The first version is an artifact: https://claude.ai/artifact/EzVh2xmU954ZjhgS4UUxJV (private to Ken unless he shares it).
-Its files are the eight the page loads: `index.html`, `page.js`, `engine.js`, `mind-data.js`, `tokenizer.js`, `bin-reader.js`, `train.js` and the license.
-It is older than this repository (push 2, no `fonts/`, none of the fixes of 1 January 2027). claude.ai may refuse the page's own font files; the page then falls back to Verdana, or the Google Fonts link can go back in that copy only.
-This repository is the original from now on. Update the artifact from here, only when Ken asks, and never edit it there.
+There is also an artifact: https://claude.ai/artifact/EzVh2xmU954ZjhgS4UUxJV (private to Ken unless he shares it).
+It is the same page, file for file: `index.html`, the six `.js` files the page loads, `fonts/`, `licenses/`, and `LICENSE` under the name `LICENSE-tinymind.txt`.
+Last updated from commit e087e3f (1 January 2027). claude.ai loads the page's own fonts, so nothing differs there.
+This repository is the original. Update the artifact from here, only when Ken asks, and never edit it there.
+It keeps what the learner made in the browser under the same key as before (`four-ways-1`), so old saved minds must go on opening in new versions.
