@@ -16,7 +16,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 // ---------------- three-minute starts ----------------
 const STARTS = [
-  { name: 'The gloomy mind', place: 'inside', start: 'Tim lost his toy.', count: 'sad, scared, angry, cried', set: { toward: 'sad, scared, angry, upset', away: 'happy, excited, glad, proud', push: 2 },
+  { name: 'The gloomy mind', place: 'inside', start: 'Tim lost his toy.', count: 'sad, scared, angry, cried', set: { toward: 'sad, scared, angry, upset', away: 'happy, excited, glad, proud', push: 3 },
     ask: 'Your mind has read nothing new. It is only being pushed, inside, toward sad words while it writes. In how many of its stories will somebody be sad, scared or angry?',
     then: ['Slide the push the other way to cheer it up. Then push as hard as it will go. What breaks first?', 'Invent a push of your own, like water words against land words. Which pushes work, and which do nothing?'] },
   { name: 'The mean cats', place: 'read', start: 'Lily saw a dog.', count: 'mean, bad', set: { lines: CATS },
@@ -123,41 +123,41 @@ function rewrite(now) { clearTimeout(wait); wait = setTimeout(async () => {
   writing = false; if (again) { again = false; rewrite(true); }
 }, now ? 0 : 220); }
 function question() { const w = list(S.count); $('q').textContent = w.length ? `Out of 20 stories each, will ${S.name || 'your mind'} say “${w.join('” or “')}” in more stories, or fewer?` : 'Type a word to count, up above.'; document.querySelectorAll('[data-g]').forEach(b => b.disabled = !w.length || busy); }
-function changed(redraw) { $('res').hidden = true; $('pop').hidden = true; machine(); if (redraw) panel(); question(); rewrite(); save(); }
+function changed(redraw) { stale(); $('pop').hidden = true; machine(); if (redraw) panel(); question(); rewrite(); save(); }
 
 // ---------------- guess, then twenty stories ----------------
-let busy = false, runs = [];
-const says20 = st => { const t = ' ' + flat(st.map(s => s.text).join(' ')) + ' '; return list(S.count).some(w => t.includes(' ' + flat(w) + ' ')); };
+let busy = false, runs = [], running = false, late = false;
+const stale = () => { if (running) late = true; else $('res').hidden = true; };      // a change while 20 stories are being written: they go on with the old settings, and the result says so
+const says20 = (st, words) => { const t = ' ' + flat(st.map(s => s.text).join(' ')) + ' '; return words.some(w => t.includes(' ' + flat(w) + ' ')); };
 async function twenty(guess) {
-  if (busy) return; busy = true; question(); runs = []; const set = forEngine(), start = S.start.trim() || 'Once upon a time', what = changes(); let a = 0, b = 0;
+  if (busy) return; busy = running = true; late = false; question(); runs = []; const set = forEngine(), start = S.start.trim() || 'Once upon a time', what = changes(), count = S.count, words = list(count), t0 = performance.now(); let a = 0, b = 0;
   $('res').hidden = false; $('whybox').hidden = true; $('say').textContent = 'Writing…'; $('n-plain').textContent = $('n-mine').textContent = 0;
   for (const p of ['plain', 'mine']) $('d-' + p).innerHTML = Array.from({ length: 20 }, (_, i) => `<button data-dot="${i}" aria-label="Story ${i + 1}" disabled></button>`).join('');
   try {
     await call('twenty', { start, seed: S.seed, set }, m => {
-      runs[m.i] = { start, set, plain: m.plain, mine: m.mine }; const x = says20(m.plain), y = says20(m.mine); a += x; b += y;
+      runs[m.i] = { start, set, plain: m.plain, mine: m.mine }; const x = says20(m.plain, words), y = says20(m.mine, words); a += x; b += y;
       [['plain', x], ['mine', y]].forEach(([p, h]) => { const d = $('d-' + p).children[m.i]; d.className = h ? 'hit' : 'miss'; d.disabled = false; d.setAttribute('aria-label', `Story ${m.i + 1}, ${h ? 'yes' : 'no'}`); });
       $('n-plain').textContent = a; $('n-mine').textContent = b;
     });
   } catch (e) { fail(e); }
-  busy = false; question(); if (runs.length < 20) return;
-  const p = (a + b) / 40, z = p && p < 1 ? (b - a) / Math.sqrt(2 * p * (1 - p) * 20) : 0, real = Math.abs(z) >= 2, out = real ? (b > a ? 'more' : 'fewer') : 'same', right = out === guess;
-  const gap = Math.abs(a - b) > 2 && !real ? ' The gap is small enough to be luck. Press New luck and guess again to check.' : '';
-  $('say').textContent = `Plain ${a}, yours ${b}. ` + (right ? 'You guessed it.' : 'A surprise! Your idea of this mind is missing something. What could it be?') + gap;
-  S.log.unshift({ what, start, count: S.count, guess, a, b, right, why: '' }); S.log.length = Math.min(S.log.length, 60); $('why').value = ''; $('whybox').hidden = false; notebook(); save();
-  if (S.ask != null && !S.stage) { S.stage = 1; ask(); save(); }
+  busy = running = false; question(); if (runs.length < 20) return; took.twenty = performance.now() - t0; times();
+  const p = (a + b) / 40, z = p && p < 1 ? (b - a) / Math.sqrt(2 * p * (1 - p) * 20) : 0, gap = Math.abs(a - b), real = Math.abs(z) >= 2, unsure = !real && gap > 2, out = real ? (b > a ? 'more' : 'fewer') : 'same', right = !unsure && out === guess;
+  $('say').textContent = `Plain ${a}, yours ${b}. ` + (unsure ? `Can’t tell yet: a gap of ${gap} can be just luck. Press New luck and guess again. Does the same thing happen?` : right ? 'You guessed it.' : 'A surprise! Your idea of this mind is missing something. What could it be?') + (late ? ' You changed something while these were being written. They show your mind as it was before that.' : '');
+  S.log.unshift({ what, start, count, guess, a, b, right, unsure, why: '' }); S.log.length = Math.min(S.log.length, 60); $('why').value = ''; $('whybox').hidden = false; notebook(); save();
+  if (S.ask != null && !S.stage && !unsure) { S.stage = 1; ask(); save(); }
 }
 function notebook() {
   $('empty').hidden = S.log.length > 0;
-  $('log').innerHTML = S.log.length ? `<table class="stack"><thead><tr><th>What I changed</th><th>I counted</th><th>My guess</th><th>Plain</th><th>Mine</th><th>Why I think so</th></tr></thead><tbody>${S.log.map(e => `<tr><td data-l="Changed">${esc(e.what)}<br><span class="small">${esc(e.start)}</span></td><td data-l="Counted">${esc(e.count)}</td><td data-l="Guess">${{ more: 'more', same: 'about the same', fewer: 'fewer' }[e.guess] || ''}${e.right ? '' : ' <b>surprise</b>'}</td><td data-l="Plain">${+e.a} of 20</td><td data-l="Mine">${+e.b} of 20</td><td data-l="Why">${esc(e.why || '')}</td></tr>`).join('')}</tbody></table>` : '';
+  $('log').innerHTML = S.log.length ? `<table class="stack"><thead><tr><th>What I changed</th><th>I counted</th><th>My guess</th><th>Plain</th><th>Mine</th><th>Why I think so</th></tr></thead><tbody>${S.log.map(e => `<tr><td data-l="Changed">${esc(e.what)}<br><span class="small">${esc(e.start)}</span></td><td data-l="Counted">${esc(e.count)}</td><td data-l="Guess">${{ more: 'more', same: 'about the same', fewer: 'fewer' }[e.guess] || ''}${e.right ? '' : e.unsure ? ' <b>can’t tell yet</b>' : ' <b>surprise</b>'}</td><td data-l="Plain">${+e.a} of 20</td><td data-l="Mine">${+e.b} of 20</td><td data-l="Why">${esc(e.why || '')}</td></tr>`).join('')}</tbody></table>` : '';
 }
 
 // ---------------- reading ----------------
-async function read(times, text) {
-  if (busy) return; const lines = linesOf(text ?? S.set.lines); if (!lines.length) return; busy = true; question();
+async function read(often, text, kept) {
+  if (busy) return; const t0 = performance.now(), lines = linesOf(text ?? S.set.lines); if (!lines.length) return; busy = true; question();
   $('reading').hidden = false; $('samples').innerHTML = ''; document.querySelectorAll('[data-times],#teach').forEach(b => b.disabled = true); const before = passes();
   try {
-    await call('read', { lines, times, start: S.start }, m => { $('bar').style.width = m.at * 100 + '%'; if (m.sample) $('samples').insertAdjacentHTML('beforeend', `<li><b>After ${Math.max(1, Math.round(before + times * m.at))}:</b> ${esc(m.sample)}</li>`); });
-    S.set.reads.push({ lines: lines.join('\n'), times });
+    await call('read', { lines, times: often, start: S.start }, m => { $('bar').style.width = m.at * 100 + '%'; if (m.sample) $('samples').insertAdjacentHTML('beforeend', `<li><b>After ${Math.max(1, Math.round(before + often * m.at))}:</b> ${esc(m.sample)}</li>`); });
+    S.set.reads.push({ lines: lines.join('\n'), times: often, ...(kept && { kept }) }); took.read = [lines.length, often, performance.now() - t0]; times();
   } catch (e) { fail(e); }
   busy = false;
 }
@@ -173,6 +173,25 @@ function ask() {
 async function begin(i) {
   if (busy) return; const c = STARTS[i], log = S.log; S = { ...fresh(), log, place: c.place, start: c.start, count: c.count, ask: i, stage: 0 }; Object.assign(S.set, structuredClone(c.set));
   boxes(); await call('forget'); ask(); changed(true);
+}
+
+// ---------------- not losing a mind ----------------
+// Only what the learner made counts. A start's own sentences, or what the helper kept, come back with a press.
+function made() {
+  const s = S.set, b = blank(), c = STARTS[S.ask]?.set || {}, given = ['', CATS, ZOG], own = t => !given.includes(t.trim()), words = rules => (rules || []).map(r => r.words).join();
+  return !!(S.name || own(s.lines) || s.reads.some(r => !r.kept && own(r.lines)) || s.see.note.trim() || s.toward !== (c.toward ?? b.toward) || s.away !== (c.away ?? b.away) || (words(s.rules) && words(s.rules) !== words(c.rules)));
+}
+const recipe = () => JSON.stringify({ fourWays: 1, name: S.name, start: S.start, count: S.count, set: S.set });
+function sure(go) {                 // the page's own question: window.confirm does nothing on claude.ai
+  if (busy) return; if (!made()) return go(); const d = $('sure');
+  $('surename').textContent = S.name ? `“${S.name}”` : 'Your mind'; $('surerec').hidden = true; $('suretold').textContent = ''; d.returnValue = '';
+  d.onclose = () => { if (d.returnValue === 'go') go(); }; d.showModal();
+}
+
+// ---------------- how fast it is here (shown to testers, sent nowhere) ----------------
+const took = {}, secs = ms => (ms / 1000).toFixed(1) + ' seconds';
+function times() {
+  $('times').textContent = [took.start && `Ready to write after ${secs(took.start)}`, took.twenty && `20 pairs of stories: ${secs(took.twenty)}`, took.read && `Reading ${took.read[0]} sentences ${took.read[1]} times: ${secs(took.read[2])}`, `Screen ${innerWidth} by ${innerHeight}, ${navigator.hardwareConcurrency || '?'} processors`, navigator.userAgent].filter(Boolean).join('. ') + '.';
 }
 
 // ---------------- what could come next ----------------
@@ -193,12 +212,12 @@ const fail = e => { $('ask').innerHTML = `<p><b>Something went wrong:</b> ${esc(
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!e.target.closest('#pop') && !(b && b.classList.contains('w'))) $('pop').hidden = true; if (!b) return; const d = b.dataset, s = S.set;
   if (b.id.startsWith('w-')) { S.place = b.id.slice(2); machine(); panel(); save(); if (innerWidth <= 940) $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  else if (d.begin) begin(+d.begin);
+  else if (d.begin) sure(() => begin(+d.begin));
   else if (b.id === 'askmore') { S.stage = (S.stage + 1) % (STARTS[S.ask].then.length + 1); ask(); save(); }
   else if (b.classList.contains('w')) odds(b);
   else if (b.id === 'shut') $('pop').hidden = true;
   else if (d.g) twenty(d.g);
-  else if (b.id === 'luck') { S.seed = 1 + Math.floor(Math.random() * 9999); $('res').hidden = true; rewrite(true); save(); }
+  else if (b.id === 'luck') { S.seed = 1 + Math.floor(Math.random() * 9999); stale(); rewrite(true); save(); }
   else if (d.dot) { if (runs[d.dot]) { shown = runs[d.dot]; showTales(); $('t-plain').parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
   else if (d.saw || d.bin) { const i = d.saw || d.bin, st = shown.mine[i], box = $('saw-' + i), open = box.dataset.v === (d.saw ? 's' : 'b'); box.dataset.v = open ? '' : d.saw ? 's' : 'b'; box.innerHTML = open ? '' : d.saw ? `<div class="saw">${esc(st.page)}</div>` : `<div class="saw">${st.thrown.map(x => `<s>${esc(x.text)}</s> <b>${esc(x.why)}</b>`).join('<br>')}</div>`; b.setAttribute('aria-expanded', !open); }
   else if (d.like) { const t = shown.mine[d.like].text; s.lines = (s.lines.trim() + '\n' + t).trim(); b.textContent = 'Kept for its reading'; b.disabled = true; if (S.place === 'read') $('lines').value = s.lines; save(); }
@@ -211,29 +230,36 @@ document.addEventListener('click', async e => {
   else if (d.drop) { s.rules.splice(+d.drop, 1); changed(true); }
   else if (b.id === 'teach') teach();
   else if (b.id === 'copylog') copy(S.log.map(x => `Changed: ${x.what}\nStart: ${x.start}\nCounted: ${x.count}\nGuess: ${x.guess}. Plain ${x.a} of 20, mine ${x.b} of 20.${x.why ? '\nWhy: ' + x.why : ''}`).join('\n\n') || 'My notebook is empty.', 'Notebook copied.');
-  else if (b.id === 'copyrec') copy(JSON.stringify({ fourWays: 1, name: S.name, start: S.start, count: S.count, set: s }), 'Recipe copied. Send it to a friend.');
+  else if (b.id === 'copyrec') copy(recipe(), 'Recipe copied. Send it to a friend.');
   else if (b.id === 'openrec') { $('recbox').hidden = !$('recbox').hidden; if (!$('recbox').hidden) $('rec').focus(); }
   else if (b.id === 'userec') useRecipe();
-  else if (b.id === 'fresh') { if (busy) return; const log = S.log; S = { ...fresh(), log }; boxes(); await call('forget'); ask(); changed(true); scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (b.id === 'fresh') sure(async () => { const log = S.log; S = { ...fresh(), log }; boxes(); await call('forget'); ask(); changed(true); scrollTo({ top: 0, behavior: 'smooth' }); });
+  else if (b.id === 'surekeep') $('sure').close('');
+  else if (b.id === 'surego') $('sure').close('go');
+  else if (b.id === 'surecopy') { const t = $('surerec'); t.value = recipe(); t.hidden = false; t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (!ok) try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) {} $('suretold').textContent = ok ? 'Copied. Now paste it somewhere safe.' : 'Copying is blocked here. Copy the text from the box.'; }
+  else if (b.id === 'copytimes') { let ok = true; try { await navigator.clipboard.writeText($('times').textContent); } catch (e) { ok = false; } $('timestold').textContent = ok ? 'Copied.' : 'Copying is blocked here. Take a picture of the screen instead.'; }
 });
 async function teach() {
   if (busy) return; busy = true; question(); const kept = [];
   $('reading').hidden = false; $('samples').innerHTML = '<li>Your mind is writing, and the helper is choosing…</li>';
   try { await call('twenty', { start: S.start, seed: S.seed + 77, set: { ...S.set } }, m => { for (const x of m.mine) if (!x.gaveUp && kept.length < 40) kept.push(x.text); }); } catch (e) { fail(e); }
   busy = false; question(); if (!kept.length) { $('samples').innerHTML = '<li>The helper threw everything away, so there is nothing to teach. Try an easier rule, or more tries.</li>'; return; }
-  await read(5, kept.join('\n')); const keep = `<li><b>The helper kept ${kept.length} sentences,</b> such as “${esc(kept[0])}”</li>` + $('samples').innerHTML;
+  await read(5, kept.join('\n'), true); const keep = `<li><b>The helper kept ${kept.length} sentences,</b> such as “${esc(kept[0])}”</li>` + $('samples').innerHTML;
   S.set.helper = false; changed(true); $('reading').hidden = false; $('bar').style.width = '100%'; $('samples').innerHTML = keep;
 }
 async function look() { const w = flat($('near').value).split(' ')[0]; if (!w) return; const r = await call('near', { word: w }); $('nearout').innerHTML = `<div class="near">${r.list.map(x => `<span>${esc(x.w)}</span><div style="width:${Math.max(3, x.near * 100)}%"></div>`).join('')}</div><p class="small" style="margin-top:8px">Longer bars are more alike. Are opposites close together or far apart? Try “happy”.</p>`; }
 async function useRecipe() {
   let r; try { r = JSON.parse($('rec').value); if (!r.fourWays || !r.set) throw 0; } catch (e) { return tell('That doesn’t look like a recipe.'); }
-  if (busy) return; const b = blank(), q = r.set, str = (x, m) => String(x ?? '').slice(0, m), num = (x, l, h, d) => Number.isFinite(+x) ? Math.max(l, Math.min(h, +x)) : d;
+  sure(() => make(r));
+}
+async function make(r) {
+  const b = blank(), q = r.set, str = (x, m) => String(x ?? '').slice(0, m), num = (x, l, h, d) => Number.isFinite(+x) ? Math.max(l, Math.min(h, +x)) : d;
   S = { ...fresh(), log: S.log, name: str(r.name, 30), start: str(r.start, 160), count: str(r.count, 80), set: { ...b, lines: str(q.lines, 6000), reads: (Array.isArray(q.reads) ? q.reads : []).slice(0, 12).map(x => ({ lines: str(x.lines, 6000), times: num(x.times, 1, 100, 5) })), see: { mode: ['all', 'last', 'note'].includes(q.see?.mode) ? q.see.mode : 'all', note: str(q.see?.note, 160) }, toward: str(q.toward, 120), away: str(q.away, 120), push: Math.round(num(q.push, -4, 4, 0)), off: (Array.isArray(q.off) ? q.off : []).filter(x => /^(look|work)[0-4]$/.test(x)), luck: [0, .8, 1.4].includes(q.luck) ? q.luck : .8, helper: q.helper !== false, rules: (Array.isArray(q.rules) ? q.rules : []).slice(0, 4).map(x => ({ kind: ['must', 'mustnt', 'new', 'short'].includes(x.kind) ? x.kind : 'must', words: str(x.words, 80), whole: !!x.whole })), tries: [2, 5, 10, 30].includes(q.tries) ? q.tries : 10 } };
-  boxes(); $('recbox').hidden = true; tell('Making that mind…'); busy = true; await replay(); busy = false; ask(); changed(true); scrollTo({ top: 0, behavior: 'smooth' });
+  boxes(); $('recbox').hidden = true; tell('Making that mind…'); busy = true; question(); await replay(); busy = false; ask(); changed(true); scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.addEventListener('input', e => {
   const t = e.target, s = S.set, i = +t.dataset.i;
-  if (t.id === 'start') S.start = t.value; else if (t.id === 'count') { S.count = t.value; $('res').hidden = true; question(); return save(); }
+  if (t.id === 'start') S.start = t.value; else if (t.id === 'count') { S.count = t.value; stale(); question(); return save(); }
   else if (t.id === 'lines') { s.lines = t.value; return save(); }
   else if (t.name === 'see') { s.see.mode = t.value; $('notebox').hidden = t.value !== 'note'; } else if (t.id === 'note') s.see.note = t.value;
   else if (t.id === 'toward') s.toward = t.value; else if (t.id === 'away') s.away = t.value; else if (t.id === 'push') { s.push = +t.value; $('pushn').textContent = s.push; }
@@ -254,7 +280,7 @@ try {
   worker = new Worker(new URL('engine.js', import.meta.url), { type: 'module' });
   worker.onerror = () => fail('this browser could not start the mind');
   worker.onmessage = async ({ data: m }) => {
-    if (m.ready) { if (S.set.reads.length) { busy = true; question(); $('ask').innerHTML = '<p>Your mind is reading its sentences again…</p>'; await replay(); busy = false; question(); } if (!known) return begin(0); ask(); return rewrite(true); }
+    if (m.ready) { took.start = performance.now(); times(); if (S.set.reads.length) { busy = true; question(); $('ask').innerHTML = '<p>Your mind is reading its sentences again…</p>'; await replay(); busy = false; question(); } if (!known) return begin(0); ask(); return rewrite(true); }
     const w = waiting.get(m.id); if (!w) return;
     if (m.part) return w.onPart && w.onPart(m); waiting.delete(m.id); m.error ? w.no(new Error(m.error)) : w.ok(m);
   };

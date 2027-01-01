@@ -1,11 +1,12 @@
 {
-  "name": "four-ways",
+  "name": "change-a-mind",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Four ways to change a mind: one very small language model on a bench, for learners of 10 to 14",
   "scripts": {
     "test": "node tests/run-all.js",
+    "test:page": "node tests/page.mjs",
     "start": "node tools/serve.mjs"
   }
 }

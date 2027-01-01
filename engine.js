@@ -240,15 +240,16 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   let mine = base, job = 0; const pause = () => new Promise(r => setTimeout(r));
   const fresh = () => { mine = reader.tr ? reader.mind() : new Mind({ config: base.c, weights: base.w }); };
   fresh();
-  const dress = set => { mine.setInside({ push: pushVector(mine, wordList(set.toward), wordList(set.away), set.push), off: new Set(set.off) }); };
+  const dress = set => { const inside = { push: pushVector(mine, wordList(set.toward), wordList(set.away), set.push), off: new Set(set.off) }; mine.setInside(inside); return inside; };
   const opt = (set, seed) => ({ see: set.see, rules: set.rules, tries: set.tries, luck: set.luck, seed });
   const PLAIN = seed => ({ see: { mode: 'all' }, luck: .8, seed });
   const send = m => self.postMessage(m);
   const act = {
     async story(q) { dress(q.set); send({ id: q.id, plain: story(base, q.start, PLAIN(q.seed)), mine: story(mine, q.start, opt(q.set, q.seed)) }); },
     async twenty(q) {
-      const me = ++job; dress(q.set);
+      const me = ++job, inside = dress(q.set);
       for (let i = 0; i < 20; i++) {
+        mine.setInside(inside);          // in the pauses the learner may have changed the mind; these 20 keep the settings they began with
         const seed = q.seed * 100 + i, a = story(base, q.start, PLAIN(seed)), b = story(mine, q.start, opt(q.set, seed));
         if (me !== job) return send({ id: q.id, stopped: true });
         send({ id: q.id, part: true, i, plain: a, mine: b }); await pause();
