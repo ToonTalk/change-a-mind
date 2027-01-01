@@ -34,6 +34,8 @@ If a feature does not fit one of the four places and that one move, it belongs i
 - The learner acts first. The page asks a question; it does not give the answer, and it never says what should have happened.
 - The plain mind and the learner's mind always get the same seeds. A run of 20 keeps the settings it began with, whatever the learner changes meanwhile.
 - Small gaps can be luck, even with the same seeds: after one different word the same dice lead elsewhere. The page then says "Can't tell yet", and never calls it the learner's mistake.
+- After "Can't tell yet" the learner may ask for 40 more each, and all 60 are judged together: once for each guess, and only then, because whoever goes on until the answer suits them is fooled by luck.
+  Measured over 20 sets: Ken's own push (pretty against ugly, at 2) came out right in 9 with 20 stories and in 16 with the button; the gloomy mind at push 2 in 12 and 19. With no real difference the page is fooled in at most 7 of 100 instead of 5.
 - Never claim an effect you have not measured. Any new start needs a check in `tests/t2-effects.test.js` over at least three sets of seeds, for the plain mind and the changed one. Say what the numbers were.
   Three sets show the size of an effect, not how often a learner will see it: also try about 20 sets and count how often the page's own verdict comes out right (the gloomy mind: 12 of 20 at push 2, 18 of 20 at push 3).
 - Starts that count a word must not have that word in the given first sentence, and the word must turn up often enough in the plain mind to be worth counting.

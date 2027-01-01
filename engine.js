@@ -249,9 +249,9 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   const act = {
     async story(q) { dress(q.set); send({ id: q.id, plain: story(base, q.start, PLAIN(q.seed)), mine: story(mine, q.start, opt(q.set, q.seed)) }); },
     async twenty(q) {
-      const me = ++job, inside = dress(q.set);
-      for (let i = 0; i < 20; i++) {
-        mine.setInside(inside);          // in the pauses the learner may have changed the mind; these 20 keep the settings they began with
+      const me = ++job, inside = dress(q.set), from = q.from || 0, many = q.many || 20;       // from: 20 when 40 more are asked for, so they get dice of their own
+      for (let i = from; i < from + many; i++) {
+        mine.setInside(inside);          // in the pauses the learner may have changed the mind; these stories keep the settings they began with
         const seed = q.seed * 100 + i, a = story(base, q.start, PLAIN(seed)), b = story(mine, q.start, opt(q.set, seed));
         if (me !== job) return send({ id: q.id, stopped: true });
         send({ id: q.id, part: true, i, plain: a, mine: b }); await pause();

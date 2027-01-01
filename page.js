@@ -157,29 +157,42 @@ function question() { const w = list(S.count); $('q').textContent = w.length ? `
 function changed(redraw) { stale(); $('pop').hidden = true; machine(); if (redraw) panel(); question(); rewrite(); save(); }
 
 // ---------------- guess, then twenty stories ----------------
-let busy = false, runs = [], running = false, late = false;
-const stale = () => { if (running) late = true; else $('res').hidden = true; };      // a change while 20 stories are being written: they go on with the old settings, and the result says so
+let busy = false, runs = [], running = false, late = false, test = null;      // test: the guess whose result is on the screen, with the settings it began with
+const stale = () => { if (running) late = true; else $('res').hidden = true; };      // a change while stories are being written: they go on with the old settings, and the result says so
 const says20 = (st, words) => { const t = ' ' + flat(st.map(s => s.text).join(' ')) + ' '; return words.some(w => t.includes(' ' + flat(w) + ' ')); };
-async function twenty(guess) {
-  if (busy) return; busy = running = true; late = false; question(); runs = []; const set = forEngine(), start = S.start.trim() || 'Once upon a time', what = changes(), count = S.count, words = list(count), t0 = performance.now(); let a = 0, b = 0;
-  $('res').hidden = false; $('whybox').hidden = true; $('say').textContent = 'Writing…'; $('n-plain').textContent = $('n-mine').textContent = 0;
-  for (const p of ['plain', 'mine']) $('d-' + p).innerHTML = Array.from({ length: 20 }, (_, i) => `<button data-dot="${i}" aria-label="Story ${i + 1}" disabled></button>`).join('');
+// Is the gap more than luck? If not, but it is over a tenth of the stories, the page can't tell.
+const judge = ({ a, b, n, guess }) => { const p = (a + b) / (2 * n), z = p && p < 1 ? (b - a) / Math.sqrt(2 * p * (1 - p) * n) : 0, real = Math.abs(z) >= 2, unsure = !real && Math.abs(a - b) > n / 10; return { unsure, right: !unsure && (real ? (b > a ? 'more' : 'fewer') : 'same') === guess }; };
+async function write(t, many) {
+  busy = running = true; question(); const from = t.n, to = from + many; let a = t.a, b = t.b;
+  $('res').hidden = false; $('forty').hidden = true; $('say').textContent = from ? 'Writing 40 more each…' : 'Writing…'; $('n-plain').textContent = a; $('n-mine').textContent = b;
+  for (const p of ['plain', 'mine']) $('d-' + p).insertAdjacentHTML('beforeend', Array.from({ length: many }, (_, i) => `<button data-dot="${from + i}" aria-label="Story ${from + i + 1}" disabled></button>`).join(''));
   try {
-    await call('twenty', { start, seed: S.seed, set }, m => {
-      runs[m.i] = { start, set, plain: m.plain, mine: m.mine }; const x = says20(m.plain, words), y = says20(m.mine, words); a += x; b += y;
+    await call('twenty', { start: t.start, seed: t.seed, set: t.set, from, many }, m => {
+      runs[m.i] = { start: t.start, set: t.set, plain: m.plain, mine: m.mine }; const x = says20(m.plain, t.words), y = says20(m.mine, t.words); a += x; b += y;
       [['plain', x], ['mine', y]].forEach(([p, h]) => { const d = $('d-' + p).children[m.i]; d.className = h ? 'hit' : 'miss'; d.disabled = false; d.setAttribute('aria-label', `Story ${m.i + 1}, ${h ? 'yes' : 'no'}`); });
       $('n-plain').textContent = a; $('n-mine').textContent = b;
     });
   } catch (e) { fail(e); }
-  busy = running = false; question(); if (runs.length < 20) return; took.twenty = performance.now() - t0; times();
-  const p = (a + b) / 40, z = p && p < 1 ? (b - a) / Math.sqrt(2 * p * (1 - p) * 20) : 0, gap = Math.abs(a - b), real = Math.abs(z) >= 2, unsure = !real && gap > 2, out = real ? (b > a ? 'more' : 'fewer') : 'same', right = !unsure && out === guess;
-  $('say').textContent = `Plain ${a}, yours ${b}. ` + (unsure ? `Can’t tell yet: a gap of ${gap} can be just luck. Press New luck and guess again. Does the same thing happen?` : right ? 'You guessed it.' : 'A surprise! Your idea of this mind is missing something. What could it be?') + (late ? ' You changed something while these were being written. They show your mind as it was before that.' : '');
-  S.log.unshift({ what, start, count, guess, a, b, right, unsure, why: '' }); S.log.length = Math.min(S.log.length, 60); $('why').value = ''; $('whybox').hidden = false; notebook(); save();
-  if (S.ask != null && !S.stage && !unsure) { S.stage = 1; ask(); save(); }
+  busy = running = false; question(); if (runs.length < to) { $('res').hidden = true; return false; }      // it broke: the notebook keeps what was finished
+  t.a = a; t.b = b; t.n = to; return true;
 }
+function result(t) {
+  const { unsure, right } = judge(t), more = t.n > 20, e = t.entry; $('forty').hidden = !unsure || more;
+  $('say').textContent = `Out of ${t.n} stories each: plain ${t.a}, yours ${t.b}. ` + (unsure ? more ? `Still can’t tell, even with ${t.n}. Your change may do a little, or nothing.` : `Can’t tell yet: a gap of ${Math.abs(t.a - t.b)} can be just luck. More stories can help.` : right ? 'You guessed it.' : 'A surprise! Your idea of this mind is missing something. What could it be?') + (late ? ' You changed something while these were being written. They show your mind as it was before that.' : '');
+  Object.assign(e, { a: t.a, b: t.b, n: t.n, right, unsure }); $('whybox').hidden = false; notebook(); save();
+  if (S.ask != null && !S.stage && (!unsure || more)) { S.stage = 1; ask(); save(); }
+}
+async function twenty(guess) {
+  if (busy) return; const t0 = performance.now(), t = test = { guess, what: changes(), start: S.start.trim() || 'Once upon a time', count: S.count, words: list(S.count), seed: S.seed, set: structuredClone(forEngine()), a: 0, b: 0, n: 0 };
+  late = false; runs = []; $('d-plain').innerHTML = $('d-mine').innerHTML = ''; $('whybox').hidden = true;
+  if (!await write(t, 20)) return; took.twenty = performance.now() - t0; times();
+  S.log.unshift(t.entry = { what: t.what, start: t.start, count: t.count, guess, why: '' }); S.log.length = Math.min(S.log.length, 60); $('why').value = ''; result(t);
+}
+// Once for each guess, and only when the page can't tell: whoever may go on until the answer suits them will be fooled by luck.
+async function forty() { if (busy || !test || test.n !== 20 || $('res').hidden) return; if (await write(test, 40)) result(test); }
 function notebook() {
   $('empty').hidden = S.log.length > 0;
-  $('log').innerHTML = S.log.length ? `<table class="stack"><thead><tr><th>What I changed</th><th>I counted</th><th>My guess</th><th>Plain</th><th>Mine</th><th>Why I think so</th></tr></thead><tbody>${S.log.map(e => `<tr><td data-l="Changed">${esc(e.what)}<br><span class="small">${esc(e.start)}</span></td><td data-l="Counted">${esc(e.count)}</td><td data-l="Guess">${{ more: 'more', same: 'about the same', fewer: 'fewer' }[e.guess] || ''}${e.right ? '' : e.unsure ? ' <b>can’t tell yet</b>' : ' <b>surprise</b>'}</td><td data-l="Plain">${+e.a} of 20</td><td data-l="Mine">${+e.b} of 20</td><td data-l="Why">${esc(e.why || '')}</td></tr>`).join('')}</tbody></table>` : '';
+  $('log').innerHTML = S.log.length ? `<table class="stack"><thead><tr><th>What I changed</th><th>I counted</th><th>My guess</th><th>Plain</th><th>Mine</th><th>Why I think so</th></tr></thead><tbody>${S.log.map(e => `<tr><td data-l="Changed">${esc(e.what)}<br><span class="small">${esc(e.start)}</span></td><td data-l="Counted">${esc(e.count)}</td><td data-l="Guess">${{ more: 'more', same: 'about the same', fewer: 'fewer' }[e.guess] || ''}${e.right ? '' : e.unsure ? ` <b>can’t tell${e.n > 20 ? '' : ' yet'}</b>` : ' <b>surprise</b>'}</td><td data-l="Plain">${+e.a} of ${+e.n || 20}</td><td data-l="Mine">${+e.b} of ${+e.n || 20}</td><td data-l="Why">${esc(e.why || '')}</td></tr>`).join('')}</tbody></table>` : '';
 }
 
 // ---------------- reading ----------------
@@ -249,6 +262,7 @@ document.addEventListener('click', async e => {
   else if (d.speak) speak(d.speak);
   else if (b.id === 'shut') $('pop').hidden = true;
   else if (d.g) twenty(d.g);
+  else if (b.id === 'forty') forty();
   else if (b.id === 'luck') { S.seed = 1 + Math.floor(Math.random() * 9999); stale(); rewrite(true); save(); }
   else if (d.dot) { if (runs[d.dot]) { shown = runs[d.dot]; showTales(); $('t-plain').parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
   else if (d.saw || d.bin) { const i = d.saw || d.bin, st = shown.mine[i], box = $('saw-' + i), open = box.dataset.v === (d.saw ? 's' : 'b'); box.dataset.v = open ? '' : d.saw ? 's' : 'b'; box.innerHTML = open ? '' : d.saw ? `<div class="saw">${esc(st.page)}</div>` : `<div class="saw">${st.thrown.map(x => `<s>${esc(x.text)}</s> <b>${esc(x.why)}</b>`).join('<br>')}</div>`; b.setAttribute('aria-expanded', !open); }
@@ -259,7 +273,7 @@ document.addEventListener('click', async e => {
   else if (b.id === 'nearb') look();
   else if (d.part) { s.off = s.off.includes(d.part) ? s.off.filter(x => x !== d.part) : [...s.off, d.part]; changed(true); }
   else if (b.id === 'teach') teach();
-  else if (b.id === 'copylog') copy(S.log.map(x => `Changed: ${x.what}\nStart: ${x.start}\nCounted: ${x.count}\nGuess: ${x.guess}. Plain ${x.a} of 20, mine ${x.b} of 20.${x.why ? '\nWhy: ' + x.why : ''}`).join('\n\n') || 'My notebook is empty.', 'Notebook copied.');
+  else if (b.id === 'copylog') copy(S.log.map(x => `Changed: ${x.what}\nStart: ${x.start}\nCounted: ${x.count}\nGuess: ${x.guess}. Plain ${x.a} of ${x.n || 20}, mine ${x.b} of ${x.n || 20}.${x.why ? '\nWhy: ' + x.why : ''}`).join('\n\n') || 'My notebook is empty.', 'Notebook copied.');
   else if (b.id === 'copyrec') copy(recipe(), 'Recipe copied. Send it to a friend.');
   else if (b.id === 'openrec') { $('recbox').hidden = !$('recbox').hidden; if (!$('recbox').hidden) $('rec').focus(); }
   else if (b.id === 'userec') useRecipe();
