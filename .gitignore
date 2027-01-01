@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# Ken keeps the kickoff on his own computer: it has plans that are not for the public repository
+KICKOFF.md

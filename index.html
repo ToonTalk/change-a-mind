@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four ways to change a mind</title>
+<meta name="claude:search" content="A workbench for middle school students with a real, very small AI language model running in the page. Learners change it in four places: what it has read, what it can see, what is inside it, and who checks it, then guess and compare 20 stories from the plain mind and their own. Coral and yellow illustrated machine, dot charts, a notebook. AI literacy, interpretability lab, how LLMs work, no account or key.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:light dark;--coral:#ff705c;--ink:#33102c;--sun:#ffe25a;--bg:light-dark(#fff,#210b1d);--text:light-dark(#33102c,#fdeef6);--soft:light-dark(#76506d,#d3aecb);--card:light-dark(#fff1ef,#38162f);--line:light-dark(#e3c6d0,#66405c);--hot:light-dark(#c2185b,#ff8fbb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,button,summary,label b{font-family:Gabarito,"Trebuchet MS",sans-serif}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.02;margin:0;font-weight:800;text-wrap:balance}h2{font-size:27px;line-height:1.1;margin:0 0 6px}h3{font-size:19px;line-height:1.2;margin:0}
+p{margin:0 0 10px;max-width:66ch}.in{max-width:1240px;margin:auto;padding-inline:20px}
+button,input,textarea,select{font-size:16px;color:inherit}input,textarea,select{font-family:inherit;width:100%;min-height:44px;padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+button{cursor:pointer;min-height:44px;padding:8px 15px;border:2px solid var(--text);border-radius:12px;background:none;font-weight:700}
+button:hover{background:var(--card)}button.go{background:var(--sun);color:var(--ink);border-color:var(--ink)}button.go:hover{background:#fff08f}button:disabled{opacity:.45;cursor:default}
+button.txt{border:0;padding:0 4px;min-height:32px;text-decoration:underline;text-underline-offset:3px;font-size:15px;color:var(--soft);background:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}a{color:var(--hot)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.small{font-size:15px;color:var(--soft)}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--coral);color:var(--ink);padding-top:26px}
+.top p{font-size:18px;margin:10px 0 0}
+.tries{margin:16px 0 4px;gap:8px}.tries button{border-color:var(--ink);background:#ffffff40;font-size:15.5px}.tries button:hover{background:#ffffff80}.tries button.on{background:var(--ink);color:#fff}
+.ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px;margin-top:4px}
+.ways button{border:0;border-radius:18px 18px 0 0;padding:6px 8px 12px;background:none;color:var(--ink);text-align:center;display:flex;flex-direction:column}
+.ways button:hover{background:#ffffff33}.ways button.on{background:var(--bg);color:var(--text)}
+.ways svg{width:100%;display:block;max-height:210px}.ways b{font-size:20px;line-height:1.15}.ways i{font:14.5px/1.3 "Atkinson Hyperlegible",sans-serif;font-style:normal;margin-top:3px}
+.ways button.on svg{--k:light-dark(#33102c,#fdeef6)}.k{stroke:var(--k,#33102c)}.kf{fill:var(--k,#33102c)}
+.nap{opacity:.28}
+@media(max-width:640px){.tries{display:grid;grid-template-columns:1fr 1fr}.tries button{padding:6px 8px;font-size:15px;line-height:1.15}.ways{grid-template-columns:repeat(2,minmax(0,1fr))}.ways svg{max-height:128px}.ways button.on{border-radius:18px;margin-bottom:8px}.ways b{font-size:18px}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m" viewBox="0 0 100 112"><path d="M30 100v8M68 100v8" stroke="#33102c" stroke-width="7" stroke-linecap="round"/><path d="M50 10C79 10 93 32 93 60c0 28-16 42-43 42S7 88 7 60C7 32 21 10 50 10Z" fill="#ffe25a" stroke="#33102c" stroke-width="4"/><path d="M50 10C49 3 55-1 60 3" fill="none" stroke="#33102c" stroke-width="4" stroke-linecap="round"/><circle cx="35" cy="50" r="12" fill="#fff" stroke="#33102c" stroke-width="3.5"/><circle cx="65" cy="50" r="12" fill="#fff" stroke="#33102c" stroke-width="3.5"/><path d="M40 78q10 8 20 0" fill="none" stroke="#33102c" stroke-width="4" stroke-linecap="round"/></symbol></svg>
+<header class="top"><div class="in">
+<h1>Four ways to change a mind</h1>
+<p>This is a real AI, just a very small one: 260,000 numbers that guess the next bit of a story. One copy stays plain. The other is yours to change.</p>
+<div class="row tries" id="tries" role="group" aria-label="Three-minute starts"></div>
+<div class="ways" id="ways">
+<button id="w-read" aria-controls="panel"><svg viewBox="0 0 240 180" aria-hidden="true"><path class="k" d="M10 84H128M10 160H128" stroke-width="6" stroke-linecap="round"/><g stroke="#33102c" stroke-width="3"><path fill="#fff" d="M18 34h15v47H18zM35 26h13v55H35zM50 40h17v41H50zM86 30h14v51H86z"/><path fill="#c2185b" d="M69 36h15v45H69z"/><path fill="#fff" d="M20 112h13v45H20zM52 104h16v53H52zM70 116h13v41H70z"/><path fill="#c2185b" d="M35 108h15v49H35z"/></g><g id="mybooks" class="nap" stroke="#33102c" stroke-width="3" fill="#ffe25a"><path d="M102 38h15v43h-15z"/><path d="M85 106h15v51H85zM102 114h16v43h-16z"/></g><use href="#m" x="134" y="52" width="98" height="110"/><circle cx="165" cy="105" r="5" fill="#33102c"/><circle cx="194" cy="105" r="5" fill="#33102c"/><path d="M146 128l37 9 37-9v33l-37 9-37-9z" fill="#fff" stroke="#33102c" stroke-width="4" stroke-linejoin="round"/><path d="M183 137v32" stroke="#33102c" stroke-width="3"/></svg><b>What it has read</b><i id="s-read"></i></button>
+<button id="w-see" aria-controls="panel"><svg viewBox="0 0 240 180" aria-hidden="true"><use href="#m" x="4" y="52" width="98" height="110"/><circle cx="41" cy="102" r="5" fill="#33102c"/><circle cx="70" cy="102" r="5" fill="#33102c"/><path class="k" d="M84 96l24-14M84 108l24 10" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/><rect x="116" y="14" width="112" height="150" rx="8" fill="#fff" stroke="#33102c" stroke-width="4"/><g id="pg-old" stroke="#33102c" stroke-width="6" stroke-linecap="round"><path d="M132 40h78M132 58h64M132 76h80M132 94h52M132 112h74"/></g><path d="M132 138h72" stroke="#c2185b" stroke-width="7" stroke-linecap="round"/><g id="pg-note" hidden><path d="M126 24h92v44h-92z" fill="#ffe25a" stroke="#33102c" stroke-width="3"/><path d="M137 40h66M137 54h44" stroke="#33102c" stroke-width="4" stroke-linecap="round"/></g></svg><b>What it can see</b><i id="s-see"></i></button>
+<button id="w-inside" aria-controls="panel"><svg viewBox="0 0 240 180" aria-hidden="true"><path class="k" d="M92 160v10M150 160v10" stroke-width="8" stroke-linecap="round"/><path d="M121 6c50 0 78 36 78 82 0 50-30 74-78 74s-78-24-78-74c0-46 28-82 78-82Z" fill="#ffe25a" stroke="#33102c" stroke-width="4"/><g id="floors"></g><g id="arrow" opacity="0"><path d="M206 64h26m-10-10 11 10-11 10" fill="none" stroke="#c2185b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>What’s inside it</b><i id="s-inside"></i></button>
+<button id="w-check" aria-controls="panel"><svg viewBox="0 0 240 180" aria-hidden="true"><g id="robot"><path d="M58 44V26" stroke="#33102c" stroke-width="5"/><circle cx="58" cy="20" r="8" fill="#c2185b" stroke="#33102c" stroke-width="3"/><rect x="22" y="44" width="74" height="50" rx="10" fill="#fff" stroke="#33102c" stroke-width="4"/><path d="M36 60h14v14H36zM68 60h14v14H68z" fill="#33102c"/><path d="M42 84h34" stroke="#33102c" stroke-width="4"/><rect x="30" y="98" width="58" height="52" rx="6" fill="#fff" stroke="#33102c" stroke-width="4"/><path d="M42 150v18M76 150v18M88 112h32v14" stroke="#33102c" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M106 126h28l5 14h-38z" fill="#c2185b" stroke="#33102c" stroke-width="3"/></g><path d="M100 146h52v20h-52z" fill="#fff" stroke="#33102c" stroke-width="4"/><path d="M110 156h30" stroke="#33102c" stroke-width="4"/><path d="M172 112h54l-7 56h-40z" fill="#fff" stroke="#33102c" stroke-width="4" stroke-linejoin="round"/><path d="M188 124l3 34M210 124l-3 34" stroke="#33102c" stroke-width="3"/><g id="balls" fill="#fff" stroke="#33102c" stroke-width="3" stroke-linejoin="round"><path d="M178 110l4-14 14-3 8 9-4 9z"/><path d="M200 110l2-16 13-2 9 10-5 9z"/><path d="M190 94l6-12 13 1 3 11-10 5z"/></g></svg><b>Who checks it</b><i id="s-check"></i></button>
+</div></div></header>
+
+<style>
+.work{padding-block:22px 40px}.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px}
+#ask{background:var(--sun);color:var(--ink);border-radius:16px;padding:14px 18px;margin-bottom:22px}#ask p{margin:0;max-width:none}#ask p+p{margin-top:6px}
+.panel>*+*{margin-top:14px}.panel label,.lab{display:block;font-weight:700;margin-bottom:5px}.panel textarea{min-height:150px;line-height:1.45}
+.panel label.row{display:flex;gap:8px}.opts label{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px;margin:0;padding:4px 10px;border-radius:10px}.opts label:has(:checked){background:var(--card)}
+input[type=radio],input[type=checkbox]{width:21px;height:21px;min-height:0;flex:none;accent-color:#c2185b}input[type=range]{padding:0;border:0;accent-color:#c2185b;background:none}
+.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--soft)}
+details{border-top:2px solid var(--line);padding-top:4px}summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}summary::before{content:"+";width:1.1em;font-size:22px}details[open]>summary::before{content:"–"}
+.samples{padding:0;margin:0;list-style:none;font-size:15.5px}.samples li{padding:6px 0;border-bottom:1px solid var(--line)}.bar{height:10px;border-radius:9px;background:var(--card);overflow:hidden}.bar div{height:100%;background:#c2185b;width:0}
+.rule{background:var(--card);border-radius:12px;padding:10px;display:grid;gap:8px;margin-bottom:8px}
+.near{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:8px}.near div{height:16px;background:#c2185b;border-radius:4px}
+.floors{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center}.floors button{font-size:15px;padding:4px 8px}.floors button.off{background:var(--text);color:var(--bg);text-decoration:line-through}
+.set{display:grid;grid-template-columns:3fr 2fr;gap:12px}.set label{font-weight:700;display:block;margin-bottom:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.tale{border-radius:16px;padding:14px 16px;background:var(--card);line-height:1.6}.tale.mine{background:var(--sun);color:var(--ink);--soft:#6b4a52;--text:#33102c;--hot:#a3124a}
+.tale p{margin:6px 0 0}.tale .st{font-weight:700}.w{all:unset;cursor:pointer;border-radius:4px}.w:hover,.w:focus-visible{background:#c2185b;color:#fff}.copied{text-decoration:underline 3px #c2185b;text-underline-offset:4px;text-decoration-skip-ink:none}
+.mine .txt{font-size:14px;min-height:28px;padding:0;margin-right:12px}.saw{font-size:14.5px;background:#ffffff66;border-radius:8px;padding:8px 10px;margin:4px 0}.mine .saw{background:#ffffff9c}.saw s{opacity:.8}
+.guess{margin-top:20px;border-top:3px solid var(--text);padding-top:14px}.dots{display:grid;grid-template-columns:86px 1fr 64px;gap:8px 12px;align-items:center;margin:14px 0 8px}.dots b{font-family:Gabarito,sans-serif;font-size:26px;line-height:1}.dots div{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
+.dots button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}.dots button.hit{background:#c2185b;border-color:#c2185b}.dots button.miss{background:var(--card)}.dots button:focus-visible{outline:3px solid var(--hot)}
+#say{font-size:18px}#pop{position:absolute;z-index:9;background:var(--bg);color:var(--text);border:3px solid var(--text);border-radius:14px;padding:12px 14px;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 30px #0004}
+.odds{display:grid;grid-template-columns:auto 1fr auto;gap:3px 9px;align-items:center;font-size:16px;margin:8px 0}.odds div{height:14px;border-radius:3px;background:#c2185b}
+@media(max-width:940px){.cols{grid-template-columns:minmax(0,1fr);gap:26px}}@media(max-width:600px){.two,.set{grid-template-columns:minmax(0,1fr)}.dots{grid-template-columns:1fr auto}.dots div{grid-column:1/-1;grid-row:auto}.dots span{grid-column:1}}
+</style>
+<main class="in work">
+<div id="ask" aria-live="polite"><p>Waking the mind up…</p></div>
+<div class="cols">
+<section class="panel" id="panel" aria-label="Change your mind here"></section>
+<section aria-label="Compare the two minds">
+<div class="set"><div><label for="start">Both minds start with</label><input id="start" maxlength="160"></div><div><label for="count">Count stories that say</label><input id="count" maxlength="80"></div></div>
+<div class="two"><div class="tale"><h3>The plain mind</h3><div id="t-plain"></div></div><div class="tale mine"><h3 id="myname">Your mind</h3><div id="t-mine"></div></div></div>
+<div class="row" style="margin-top:12px"><button id="luck">New luck</button><span class="small">Both minds always get the same luck, so any difference comes from your changes. Tap a word to see what else could have come next.</span></div>
+<div class="guess"><h3 id="q"></h3><div class="row" style="margin-top:10px"><button class="go" data-g="more">More</button><button class="go" data-g="same">About the same</button><button class="go" data-g="fewer">Fewer</button></div>
+<div id="res" hidden><div class="dots"><span>Plain</span><div id="d-plain"></div><b id="n-plain">0</b><span>Yours</span><div id="d-mine"></div><b id="n-mine">0</b></div><p id="say" aria-live="polite"></p><div id="whybox" hidden><label for="why" class="lab">Why do you think that happened?</label><input id="why" maxlength="240"><p class="small" style="margin-top:6px">Tap any dot to read that pair of stories. Your guess is in the notebook below.</p></div></div></div>
+</section></div></main>
+<div id="pop" role="dialog" aria-label="What could come next" hidden></div>
+
+<style>
+.note{background:var(--ink);color:#fff;padding-block:34px;--line:#7d5574;--soft:#e3c3dc;--text:#fff;--card:#4d2244;--bg:#33102c}
+.note table{border-collapse:collapse;width:100%;font-size:16px;margin-top:12px}.note th,.note td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}.note th{font-family:Gabarito,sans-serif}.note td b{color:var(--sun)}
+.foot{background:var(--coral);color:var(--ink);padding-block:32px 46px;--soft:#33102c;--line:#33102c}.foot a{color:var(--ink);font-weight:700}.deep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:16px 0 22px}.deep p{margin:5px 0 0;font-size:16px}
+@media(max-width:860px){.deep{grid-template-columns:1fr 1fr}}@media(max-width:600px){.deep{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:block;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";font-weight:700}}
+</style>
+<section class="note"><div class="in"><h2>My notebook</h2><p id="empty">Every guess you make is kept here, with what happened. A wrong guess is worth more than a right one: it shows where your idea of this mind needs fixing.</p>
+<div id="log"></div>
+<div style="max-width:340px;margin-top:18px"><label for="mname" class="lab">Name your mind</label><input id="mname" maxlength="30"></div>
+<div class="row" style="margin-top:14px"><button id="copylog">Copy my notebook</button><button id="copyrec">Copy my mind’s recipe</button><button id="openrec">Open a recipe</button><button id="fresh">Start again with a plain mind</button><span id="told" class="small" role="status"></span></div>
+<div id="recbox" hidden style="margin-top:12px"><label for="rec" class="lab">Paste a friend’s recipe here</label><textarea id="rec" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="go" id="userec">Make this mind</button></div></div>
+</div></section>
+<footer class="foot"><div class="in"><h2>Ready to go deeper?</h2><p>Each of the four ways has whole workshops of its own. They are bigger, and some need a fast computer or an AI account.</p>
+<div class="deep">
+<div><h3>What it has read</h3><p><a href="https://toontalk.github.io/tinymind/">Tiny Mind</a>: raise a mind on 60 stories and watch it go from babble to sentences.</p><p><a href="https://toontalk.github.io/AI/apps/reinforcement_learning_playground.html">Reinforcement learning playground</a>: learning from winning and losing.</p></div>
+<div><h3>What it can see</h3><p><a href="https://toontalk.github.io/harness-kit/">Harness Kit</a>: build the page, tools and loop around a stronger AI.</p><p><a href="https://toontalk.github.io/nano-chat/">Nano Chat</a>: turn a bare language model into a chatbot, part by part.</p></div>
+<div><h3>What’s inside it</h3><p><a href="https://toontalk.github.io/tinymind/">Tiny Mind</a>: neurons, thought bubbles, experts, and a mind that sees drawings.</p><p><a href="https://toontalk.github.io/embedding-explorer/">Embedding Explorer</a>: arithmetic with words, pictures and sounds.</p></div>
+<div><h3>Who checks it</h3><p><a href="https://toontalk.github.io/agent-construction-kit/">Agent Kit</a>: societies of AIs and simple programs.</p><p><a href="https://toontalk.github.io/Rules-and-values-construction-kit/">Rules and values</a>: write rules for an AI and meet the people they hurt.</p><p><a href="https://toontalk.github.io/ant-playground/">Ant Playground</a>: a colony that is smarter than any ant.</p></div>
+</div>
+<details><summary>What is the same in a big AI, and what isn’t</summary><p><b>The same:</b> ChatGPT, Claude and Gemini also guess one small piece at a time. They are also shaped by what they read, know only their training and what is on the page in front of them, can be pushed from inside, and are surrounded by ordinary programs that check and help.</p><p><b>Different:</b> they are many thousands of times bigger or more, have read far more than children’s stories, and get extra training to be helpful and safe. Training on four sentences would hardly change one of them. This mind knows only story words, so it can’t answer questions, and its stories often make no sense.</p></details>
+<details><summary>For teachers and parents</summary><p>Ages 11 to 14 or so. Nothing to install, no account and no key. The mind is a download of about 1 MB, runs on the learner’s own computer, and nothing they type is sent anywhere. Work is kept in this browser only.</p><p><b>Five minutes:</b> pick one of the buttons at the top, guess, and run 20 stories. <b>One lesson:</b> pairs do two starts, then one “now try” each, and share their biggest surprise. <b>Longer:</b> make a storyteller that uses all four ways, swap recipes, and try to work out what the other pair changed.</p><p>When a learner is stuck, ask what they expected and what they could change next. There are questions here that nobody has answered.</p></details>
+<p class="small" style="margin-top:18px">A prototype for Ken Kahn. The mind is Andrej Karpathy’s stories260K, which learned from TinyStories (Eldan and Li). The training and reading code comes from Tiny Mind (Ken Kahn, MIT license).</p>
+</div></footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>
