@@ -36,6 +36,16 @@ const STARTS = [
     then: ['Give it a name, then copy its recipe for a friend. Can they work out what you changed?', 'Which of the four ways did the most? How could you prove it?'] },
 ];
 
+// ---------------- the helper's rules: each kind at most once ----------------
+const KINDS = ['must', 'mustnt', 'new', 'short'], rule = k => S.set.rules.find(r => r.kind === k);
+// From a saved page or a recipe, which may have a kind twice: words that may not appear are put together, otherwise the first counts.
+const tidy = rules => KINDS.flatMap(k => { const all = rules.filter(r => r.kind === k && (k === 'new' || k === 'short' || list(r.words).length)); return !all.length ? [] : k === 'mustnt' ? [{ kind: k, words: [...new Set(all.flatMap(r => list(r.words)))].join(', '), whole: all.every(r => r.whole) }] : [all[0]]; });
+function setRule(k) {
+  const had = S.set.rules.length, words = $('rw-' + k)?.value || '', on = $('rw-' + k) ? list(words).length : $('rk-' + k).checked;
+  S.set.rules = KINDS.flatMap(x => x !== k ? rule(x) || [] : on ? { kind: k, words, whole: !!$('rx-' + k)?.checked } : []);
+  if (!had && S.set.rules.length) S.set.helper = $('helper').checked = true;
+}
+
 // ---------------- talking to the engine ----------------
 let worker, n = 0; const waiting = new Map();
 function call(op, q = {}, onPart) {
@@ -94,11 +104,14 @@ const PANEL = {
 <details><summary>Switch parts off</summary><p class="small">Each floor has a part that looks back at earlier words and a part that works on the word itself. Switch one off to find out what it was doing.</p><div class="floors">${[4, 3, 2, 1, 0].map(f => `<span class="small">Floor ${f + 1}</span>${['look', 'work'].map(p => `<button data-part="${p + f}" class="${S.set.off.includes(p + f) ? 'off' : ''}" aria-pressed="${S.set.off.includes(p + f)}">${PARTS[p]}</button>`).join('')}`).join('')}</div></details>
 <details><summary>How much luck?</summary><p class="small">The mind makes a list of likely next bits, then rolls dice to pick one.</p><div class="opts" role="radiogroup" aria-label="Luck">${[[0, 'None: always take the top guess'], [.8, 'Some'], [1.4, 'Lots: unlikely guesses get a real chance']].map(([v, t], i) => `<label><input type="radio" name="luck" id="luck-${i}" value="${v}" ${S.set.luck === v ? 'checked' : ''}>${t}</label>`).join('')}</div></details>`,
 
-  check: () => `<h2>Who checks it</h2><p>Your helper is a few lines of ordinary code. It can’t read. It only looks for letters. Any sentence that breaks a rule goes in the bin, and your mind has to try again.</p>
-<div id="rules">${S.set.rules.map((r, i) => `<div class="rule"><select id="rk-${i}" data-i="${i}" aria-label="Rule ${i + 1}">${[['must', 'Every sentence must have'], ['mustnt', 'No sentence may have'], ['new', 'No repeating a sentence'], ['short', 'Eight words or fewer']].map(([v, t]) => `<option value="${v}" ${r.kind === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${r.kind === 'must' || r.kind === 'mustnt' ? `<input id="rw-${i}" data-i="${i}" value="${esc(r.words)}" maxlength="80" aria-label="Words for rule ${i + 1}" placeholder="happy, glad"><label class="row" style="font-weight:400;margin:0"><input type="checkbox" id="rx-${i}" data-i="${i}" ${r.whole ? 'checked' : ''}> whole words only</label>` : ''}<div><button class="txt" data-drop="${i}">Remove this rule</button></div></div>`).join('') || '<p class="small">No rules yet, so nothing gets checked.</p>'}</div>
-<div class="row"><button id="addrule" ${S.set.rules.length > 3 ? 'disabled' : ''}>Add a rule</button><label class="row" style="margin:0;font-weight:400"><input type="checkbox" id="helper" ${S.set.helper ? 'checked' : ''}> helper at work</label></div>
+  check: () => `<h2>Who checks it</h2><p>Your mind only guesses what comes next. It doesn’t ask whether a sentence is kind, true or silly. So people put a checker after it. Yours is a helper made of a few lines of ordinary code. It can’t read: it only looks for letters. A sentence that breaks a rule goes in the bin, and your mind has to try again.</p>
+<div id="rules">${[['must', 'Every sentence must have one of these', 'happy, glad'], ['mustnt', 'No sentence may have any of these', 'ant, bee']].map(([k, t, p]) => `<div class="rule"><label for="rw-${k}" style="margin:0">${t}</label><input id="rw-${k}" data-rule="${k}" value="${esc(rule(k)?.words || '')}" maxlength="160" placeholder="${p}"><label class="row" style="font-weight:400;margin:0"><input type="checkbox" id="rx-${k}" data-rule="${k}" ${rule(k)?.whole ? 'checked' : ''}> whole words only</label></div>`).join('')}
+<div class="rule">${[['new', 'No repeating a sentence'], ['short', 'Eight words or fewer']].map(([k, t]) => `<label class="row" style="margin:0"><input type="checkbox" id="rk-${k}" data-rule="${k}" ${rule(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></div>
+<p class="small">Use as many of these rules as you like. An empty box is no rule. Put commas between words.</p>
+<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" id="helper" ${S.set.helper ? 'checked' : ''}> helper at work</label></div>
 <div><label for="tries">Tries before the helper gives up</label><select id="tries">${[2, 5, 10, 30].map(v => `<option ${S.set.tries === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
 <div><button class="go" id="teach" ${S.set.rules.length ? '' : 'disabled'}>Teach it what the helper kept</button><p class="small" style="margin-top:8px">Your mind writes 20 stories, the helper picks the sentences it likes, and your mind reads those 5 times. Then the helper takes the day off, so you can see what your mind learned.</p></div>
+<details><summary>Who checks a real chatbot?</summary><p class="small"><b>While it answers:</b> many chatbots have another program that looks at each answer and stops the ones that break the company’s rules. That checker is often an AI too, so it can read. It still makes mistakes: it stops some good answers and misses some bad ones.</p><p class="small"><b>While it is trained:</b> it writes several answers, and people, or an AI that has learned what people like, pick the best ones. Then it is trained to write more like those. “Teach it what the helper kept” does that too, in a very small way. So whoever writes the rules helps to decide what the chatbot becomes.</p></details>
 <div id="reading" hidden><div class="bar"><div id="bar"></div></div><ul class="samples" id="samples"></ul></div>`,
 };
 function panel() { const open = [...document.querySelectorAll('#panel details')].map(d => d.open); $('panel').innerHTML = PANEL[S.place](); document.querySelectorAll('#panel details').forEach((d, i) => d.open = !!open[i]); }
@@ -112,9 +125,27 @@ function copiedFlags(words) {
 }
 function tale(who) {
   const steps = shown[who], all = steps.flatMap(s => s.text.split(' ')), flags = who === 'mine' ? copiedFlags(all) : []; let k = 0;
-  return `<p class="st">${esc(shown.start)}</p>` + steps.map((s, i) => `<p>${s.text.split(' ').map((w, j) => `<button class="w${flags[k++] ? ' copied' : ''}" data-who="${who}" data-s="${i}" data-w="${j}">${esc(w)}</button>`).join(' ')}</p>` + (who === 'mine' ? `<button class="txt" data-saw="${i}" aria-expanded="false">What it saw</button>${s.thrown.length ? `<button class="txt" data-bin="${i}" aria-expanded="false">${s.thrown.length} in the bin</button>` : ''}<button class="txt" data-like="${i}" title="Add this sentence to the ones it can read">Keep</button>${s.gaveUp ? `<div class="saw">The helper gave up here: ${esc(s.gaveUp)}.</div>` : ''}<div id="saw-${i}"></div>` : '')).join('');
+  return `<p class="st">${esc(shown.start)}</p>` + steps.map((s, i) => `<p>${s.text.split(' ').map((w, j) => `<button class="w${flags[k++] ? ' copied' : ''}" data-who="${who}" data-s="${i}" data-w="${j}">${esc(w)}</button>`).join(' ')}${/[.!?]["”]?$/.test(s.text) ? '' : ' …'}</p>` + (who === 'mine' ? `<button class="txt" data-saw="${i}" aria-expanded="false">What it saw</button>${s.thrown.length ? `<button class="txt" data-bin="${i}" aria-expanded="false">${s.thrown.length} in the bin</button>` : ''}<button class="txt" data-like="${i}" title="Add this sentence to the ones it can read">Keep</button>${s.gaveUp ? `<div class="saw">The helper gave up here: ${esc(s.gaveUp)}.</div>` : ''}<div id="saw-${i}"></div>` : '')).join('');
 }
-function showTales() { $('t-plain').innerHTML = tale('plain'); $('t-mine').innerHTML = tale('mine'); }
+// ---------------- saying a story aloud, a sentence at a time, as Harness Kit does ----------------
+// Only with a voice that lives on this computer: some browser voices send the words to a server, and here nothing is sent anywhere.
+const voice = () => 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang)).sort((a, b) => b.default - a.default)[0] : null;
+let talk = null;
+function speakers() { const can = !!voice(); document.querySelectorAll('[data-speak]').forEach(b => { b.hidden = !can; b.querySelector('span').textContent = talk === b.dataset.speak ? 'Stop' : 'Speak'; }); }
+function hush() { if (!talk) return; talk = null; turn++; speechSynthesis.cancel(); document.querySelectorAll('.now').forEach(p => p.classList.remove('now')); speakers(); }
+let turn = 0;
+async function speak(who) {
+  const again = talk === who, v = voice(); hush(); if (again || !v || !shown) return; talk = who; const mine = ++turn; speakers();
+  for (const p of $('t-' + who).querySelectorAll('p')) {
+    p.classList.add('now');
+    await new Promise(ok => { const u = new SpeechSynthesisUtterance(p.textContent), guard = setTimeout(ok, 4000 + p.textContent.length * 150); u.voice = v; u.lang = v.lang; u.rate = .9; u.onend = u.onerror = () => { clearTimeout(guard); ok(); }; speechSynthesis.speak(u); });      // some browsers forget to say when they finish
+    if (turn !== mine) return; p.classList.remove('now');
+  }
+  hush();
+}
+if ('speechSynthesis' in window) { speakers(); speechSynthesis.addEventListener?.('voiceschanged', speakers); addEventListener('pagehide', hush); }
+
+function showTales() { hush(); $('t-plain').innerHTML = tale('plain'); $('t-mine').innerHTML = tale('mine'); }
 let wait, writing = false, again = false;
 function rewrite(now) { clearTimeout(wait); wait = setTimeout(async () => {
   if (writing) { again = true; return; } writing = true;
@@ -122,7 +153,7 @@ function rewrite(now) { clearTimeout(wait); wait = setTimeout(async () => {
   try { const r = await call('story', { start, seed: S.seed, set }); shown = { start, set, plain: r.plain, mine: r.mine }; showTales(); } catch (e) { fail(e); }
   writing = false; if (again) { again = false; rewrite(true); }
 }, now ? 0 : 220); }
-function question() { const w = list(S.count); $('q').textContent = w.length ? `Out of 20 stories each, will ${S.name || 'your mind'} say “${w.join('” or “')}” in more stories, or fewer?` : 'Type a word to count, up above.'; document.querySelectorAll('[data-g]').forEach(b => b.disabled = !w.length || busy); }
+function question() { const w = list(S.count); $('q').textContent = w.length ? `Out of 20 stories each, will ${S.name || 'your mind'} say “${w.join('” or “')}” in more stories, or fewer?` : 'Type a word to count, up above.'; document.querySelectorAll('[data-g]').forEach(b => b.disabled = !w.length || busy); if ($('teach')) $('teach').disabled = busy || !S.set.rules.length; }
 function changed(redraw) { stale(); $('pop').hidden = true; machine(); if (redraw) panel(); question(); rewrite(); save(); }
 
 // ---------------- guess, then twenty stories ----------------
@@ -178,7 +209,7 @@ async function begin(i) {
 // ---------------- not losing a mind ----------------
 // Only what the learner made counts. A start's own sentences, or what the helper kept, come back with a press.
 function made() {
-  const s = S.set, b = blank(), c = STARTS[S.ask]?.set || {}, given = ['', CATS, ZOG], own = t => !given.includes(t.trim()), words = rules => (rules || []).map(r => r.words).join();
+  const s = S.set, b = blank(), c = STARTS[S.ask]?.set || {}, given = ['', CATS, ZOG], own = t => !given.includes(t.trim()), words = rules => (rules || []).map(r => r.words).filter(Boolean).join();
   return !!(S.name || own(s.lines) || s.reads.some(r => !r.kept && own(r.lines)) || s.see.note.trim() || s.toward !== (c.toward ?? b.toward) || s.away !== (c.away ?? b.away) || (words(s.rules) && words(s.rules) !== words(c.rules)));
 }
 const recipe = () => JSON.stringify({ fourWays: 1, name: S.name, start: S.start, count: S.count, set: S.set });
@@ -215,6 +246,7 @@ document.addEventListener('click', async e => {
   else if (d.begin) sure(() => begin(+d.begin));
   else if (b.id === 'askmore') { S.stage = (S.stage + 1) % (STARTS[S.ask].then.length + 1); ask(); save(); }
   else if (b.classList.contains('w')) odds(b);
+  else if (d.speak) speak(d.speak);
   else if (b.id === 'shut') $('pop').hidden = true;
   else if (d.g) twenty(d.g);
   else if (b.id === 'luck') { S.seed = 1 + Math.floor(Math.random() * 9999); stale(); rewrite(true); save(); }
@@ -226,8 +258,6 @@ document.addEventListener('click', async e => {
   else if (b.id === 'forget') { if (busy) return; s.reads = []; await call('forget'); changed(true); }
   else if (b.id === 'nearb') look();
   else if (d.part) { s.off = s.off.includes(d.part) ? s.off.filter(x => x !== d.part) : [...s.off, d.part]; changed(true); }
-  else if (b.id === 'addrule') { s.rules.push({ kind: 'must', words: '', whole: false }); s.helper = true; changed(true); $('rw-' + (s.rules.length - 1)).focus(); }
-  else if (d.drop) { s.rules.splice(+d.drop, 1); changed(true); }
   else if (b.id === 'teach') teach();
   else if (b.id === 'copylog') copy(S.log.map(x => `Changed: ${x.what}\nStart: ${x.start}\nCounted: ${x.count}\nGuess: ${x.guess}. Plain ${x.a} of 20, mine ${x.b} of 20.${x.why ? '\nWhy: ' + x.why : ''}`).join('\n\n') || 'My notebook is empty.', 'Notebook copied.');
   else if (b.id === 'copyrec') copy(recipe(), 'Recipe copied. Send it to a friend.');
@@ -254,17 +284,17 @@ async function useRecipe() {
 }
 async function make(r) {
   const b = blank(), q = r.set, str = (x, m) => String(x ?? '').slice(0, m), num = (x, l, h, d) => Number.isFinite(+x) ? Math.max(l, Math.min(h, +x)) : d;
-  S = { ...fresh(), log: S.log, name: str(r.name, 30), start: str(r.start, 160), count: str(r.count, 80), set: { ...b, lines: str(q.lines, 6000), reads: (Array.isArray(q.reads) ? q.reads : []).slice(0, 12).map(x => ({ lines: str(x.lines, 6000), times: num(x.times, 1, 100, 5) })), see: { mode: ['all', 'last', 'note'].includes(q.see?.mode) ? q.see.mode : 'all', note: str(q.see?.note, 160) }, toward: str(q.toward, 120), away: str(q.away, 120), push: Math.round(num(q.push, -4, 4, 0)), off: (Array.isArray(q.off) ? q.off : []).filter(x => /^(look|work)[0-4]$/.test(x)), luck: [0, .8, 1.4].includes(q.luck) ? q.luck : .8, helper: q.helper !== false, rules: (Array.isArray(q.rules) ? q.rules : []).slice(0, 4).map(x => ({ kind: ['must', 'mustnt', 'new', 'short'].includes(x.kind) ? x.kind : 'must', words: str(x.words, 80), whole: !!x.whole })), tries: [2, 5, 10, 30].includes(q.tries) ? q.tries : 10 } };
+  S = { ...fresh(), log: S.log, name: str(r.name, 30), start: str(r.start, 160), count: str(r.count, 80), set: { ...b, lines: str(q.lines, 6000), reads: (Array.isArray(q.reads) ? q.reads : []).slice(0, 12).map(x => ({ lines: str(x.lines, 6000), times: num(x.times, 1, 100, 5) })), see: { mode: ['all', 'last', 'note'].includes(q.see?.mode) ? q.see.mode : 'all', note: str(q.see?.note, 160) }, toward: str(q.toward, 120), away: str(q.away, 120), push: Math.round(num(q.push, -4, 4, 0)), off: (Array.isArray(q.off) ? q.off : []).filter(x => /^(look|work)[0-4]$/.test(x)), luck: [0, .8, 1.4].includes(q.luck) ? q.luck : .8, helper: q.helper !== false, rules: tidy((Array.isArray(q.rules) ? q.rules : []).slice(0, 4).map(x => ({ kind: KINDS.includes(x.kind) ? x.kind : 'must', words: str(x.words, 160), whole: !!x.whole }))), tries: [2, 5, 10, 30].includes(q.tries) ? q.tries : 10 } };
   boxes(); $('recbox').hidden = true; tell('Making that mind…'); busy = true; question(); await replay(); busy = false; ask(); changed(true); scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.addEventListener('input', e => {
-  const t = e.target, s = S.set, i = +t.dataset.i;
+  const t = e.target, s = S.set;
   if (t.id === 'start') S.start = t.value; else if (t.id === 'count') { S.count = t.value; stale(); question(); return save(); }
   else if (t.id === 'lines') { s.lines = t.value; return save(); }
   else if (t.name === 'see') { s.see.mode = t.value; $('notebox').hidden = t.value !== 'note'; } else if (t.id === 'note') s.see.note = t.value;
   else if (t.id === 'toward') s.toward = t.value; else if (t.id === 'away') s.away = t.value; else if (t.id === 'push') { s.push = +t.value; $('pushn').textContent = s.push; }
   else if (t.name === 'luck') s.luck = +t.value; else if (t.id === 'helper') s.helper = t.checked; else if (t.id === 'tries') s.tries = +t.value;
-  else if (t.id.startsWith('rk-')) { s.rules[i].kind = t.value; return changed(true); } else if (t.id.startsWith('rw-')) s.rules[i].words = t.value; else if (t.id.startsWith('rx-')) s.rules[i].whole = t.checked;
+  else if (t.dataset.rule) setRule(t.dataset.rule);
   else if (t.id === 'mname') { S.name = t.value.trim(); machine(); question(); return save(); }
   else if (t.id === 'why') { if (S.log[0]) { S.log[0].why = t.value; notebook(); save(); } return; } else return;
   changed(false);
@@ -274,7 +304,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('pop').hid
 // ---------------- go ----------------
 $('tries').innerHTML = STARTS.map((c, i) => `<button data-begin="${i}">${esc(c.name)}</button>`).join('');
 let known = false;
-try { const was = JSON.parse(localStorage.getItem(KEY)); if (was && was.set) S = { ...fresh(), ...was, set: { ...blank(), ...was.set } }, known = !!(was && was.set); } catch (e) {}
+try { const was = JSON.parse(localStorage.getItem(KEY)); if (was && was.set) S = { ...fresh(), ...was, set: { ...blank(), ...was.set } }, S.set.rules = tidy(S.set.rules), known = !!(was && was.set); } catch (e) {}
 boxes(); machine(); panel(); question(); notebook();
 try {
   worker = new Worker(new URL('engine.js', import.meta.url), { type: 'module' });

@@ -107,16 +107,18 @@ export function pick(logits, luck, r) {
 const lead = t => tok.decode([1, t]).replace(/^ /, '');
 function pageTokens(page) { let t = tok.encode(page, true, false); if (t.length > 440) t = [1, ...t.slice(-439)]; return t; }
 
+const openQuote = s => (s.match(/"/g) || []).length % 2 === 1;
 export function sentence(mind, page, luck, r, max = 48) {
-  const t = pageTokens(page), n0 = t.length; let logits = mind.read(t), text = '';
+  const t = pageTokens(page), n0 = t.length, open = openQuote(page), clean = s => s.replace(/\s+/g, ' ').trim(); let logits = mind.read(t), text = '';
   for (let k = 0; k < max; k++) {
     const nx = pick(logits, luck, r); t.push(nx);
     text = tok.decode([1, ...t.slice(n0 - 1)]).slice(lead(t[n0 - 1]).length);
     const flat = text.trim();
-    if (/[.!?]["”]?$/.test(flat) && flat.length > 3 && ((flat.match(/"/g) || []).length % 2 === 0)) break;
+    if (/[.!?]["”]?$/.test(flat) && flat.length > 3 && (open || !openQuote(flat))) return clean(text);
     logits = mind.read(t);
   }
-  return text.replace(/\s+/g, ' ').trim();
+  // Too long: stop after a whole word. Half a word would be read back with a space in it ("f ine") and lead the mind further astray.
+  text = clean(text); return text.includes(' ') ? text.slice(0, text.lastIndexOf(' ')) : text;
 }
 
 // ---- the helper: a few lines of ordinary code. It can't read; it looks for letters. ----

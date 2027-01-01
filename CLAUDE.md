@@ -15,7 +15,7 @@ If a feature does not fit one of the four places and that one move, it belongs i
 ## Commands
 
 - `node tests/run-all.js` tests the mind (about 15 seconds on Ken's PC, no installs). `node tests/run-all.js t1` runs one file. The PASS count is the build fingerprint: put it in commit messages.
-- `node tests/page.mjs` tries the real page in headless Chrome (about a minute, a few groups at a time, no installs); it has a PASS count of its own. `node tests/page.mjs recipes` runs one group, `--pictures <folder>` saves the page at three widths in light and dark, `--site <address>` tries the live site.
+- `node tests/page.mjs` tries the real page in headless Chrome (about a minute and a half, a few groups at a time, no installs); it has a PASS count of its own. `node tests/page.mjs recipes` runs one group, `--pictures <folder>` saves the page at three widths in light and dark, `--site <address>` tries the live site.
 - `node tools/serve.mjs` serves the page at http://localhost:8123/. It needs http; opening the file directly does not start the worker.
 - `node tools/pack.mjs <folder>` remakes `mind-data.js` from Tiny Mind's `stories260K.bin` and `tok512.bin` (both in `dist/tiny-mind-starter.zip` in ToonTalk/tinymind-source). It should come out byte for byte the same.
 
@@ -39,6 +39,8 @@ If a feature does not fit one of the four places and that one move, it belongs i
 - Starts that count a word must not have that word in the given first sentence, and the word must turn up often enough in the plain mind to be worth counting.
 - Words for 10-year-olds: short sentences, no "token", "parameter" or "fine-tune" on the page. "Pieces", "reading", "luck" and "push" are the page's words.
 - Keep it honest about size. Where a result would be weaker or different in a big AI, the page says so.
+- The helper's panel shows each kind of rule once (`tidy` keeps saved pages and recipes to that). Two rules of one kind confused even Ken.
+- Stories are spoken only with a voice that lives on the computer (`localService`): others send the words to a server. In tests the voice is a stand-in, because Windows speaks even when Chrome is muted.
 - Nothing the learner made is thrown away without asking, and the page asks with its own `<dialog>`: `confirm()` does nothing on claude.ai.
 - Recipes come from other people: treat them as untrusted, escape everything, and clamp every number.
 - Check 375, 720 and 1280 px wide, light and dark, before calling a change to the page done.

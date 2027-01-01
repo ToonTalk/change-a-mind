@@ -29,7 +29,8 @@ Each takes about three minutes and then asks two harder questions. Everything in
 The numbers are measured by the tests, over three sets of 20 stories. The page is careful with small gaps:
 when a difference could be luck, it says "Can't tell yet" and asks for another try.
 
-There is also a notebook that keeps every guess, and a recipe that gives a friend the same mind.
+There is also a notebook that keeps every guess, a recipe that gives a friend the same mind, and a button that
+speaks a story with the computer's own voice.
 
 ## How big, and how honest
 
