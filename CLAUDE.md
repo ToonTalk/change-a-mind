@@ -51,6 +51,6 @@ If a feature does not fit one of the four places and that one move, it belongs i
 
 There is also an artifact: https://claude.ai/artifact/EzVh2xmU954ZjhgS4UUxJV (private to Ken unless he shares it).
 It is the same page, file for file: `index.html`, the six `.js` files the page loads, `fonts/`, `licenses/`, and `LICENSE` under the name `LICENSE-tinymind.txt`.
-Last updated from commit e087e3f (1 January 2027). claude.ai loads the page's own fonts, so nothing differs there.
+Last updated from commit 4fc1e04 (1 January 2027). claude.ai loads the page's own fonts, so nothing differs there.
 This repository is the original. Update the artifact from here, only when Ken asks, and never edit it there.
 It keeps what the learner made in the browser under the same key as before (`four-ways-1`), so old saved minds must go on opening in new versions.
